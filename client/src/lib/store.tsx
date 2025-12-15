@@ -128,6 +128,7 @@ interface AppContextType {
   voteRequest: (requestId: string) => void;
   addMessage: (requestId: string, text: string) => void;
   toggleLikeVideo: (videoId: string) => void;
+  updateUser: (userId: string, data: Partial<User>) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -135,7 +136,7 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export const AppProvider = ({ children }: { children: ReactNode }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [family, setFamily] = useState<Family | null>(null); // Start null, simulate login
-  const [users] = useState<User[]>(MOCK_USERS);
+  const [users, setUsers] = useState<User[]>(MOCK_USERS);
   const [videos, setVideos] = useState<Video[]>(MOCK_VIDEOS);
   const [requests, setRequests] = useState<Request[]>(MOCK_REQUESTS);
 
@@ -150,6 +151,15 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   const logout = () => {
     setCurrentUser(null);
     setFamily(null);
+  };
+
+  const updateUser = (userId: string, data: Partial<User>) => {
+    setUsers(prev => prev.map(user => 
+      user.id === userId ? { ...user, ...data } : user
+    ));
+    if (currentUser?.id === userId) {
+      setCurrentUser(prev => prev ? { ...prev, ...data } : null);
+    }
   };
 
   const addVideo = (videoData: Omit<Video, 'id' | 'createdAt' | 'likes'>) => {

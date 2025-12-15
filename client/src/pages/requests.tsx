@@ -15,7 +15,10 @@ export default function Requests() {
   const { requests, users, currentUser, addRequest } = useApp();
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
-  const { register, handleSubmit, setValue, reset } = useForm();
+  const { register, handleSubmit, setValue, reset, watch } = useForm();
+  
+  const selectedTargetId = watch("targetUserId");
+  const selectedTarget = users.find(u => u.id === selectedTargetId);
 
   const onSubmit = (data: any) => {
       if (!currentUser) return;
@@ -71,7 +74,12 @@ export default function Requests() {
                         <Input {...register("title", { required: true })} placeholder="e.g. How to change a tire" />
                     </div>
                     <div className="space-y-2">
-                        <Label>Why?</Label>
+                        <Label>
+                            {selectedTarget 
+                                ? `Tell ${selectedTarget.name.split(' ')[0]} why you are requesting this video` 
+                                : "Tell them why you are requesting this video"
+                            }
+                        </Label>
                         <Textarea {...register("description")} placeholder="I really need to know this..." />
                     </div>
                     <Button type="submit" className="w-full">Send Request</Button>

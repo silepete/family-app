@@ -1,7 +1,7 @@
 import { useApp } from "@/lib/store";
 import { VideoCard } from "@/components/video-card";
 import { Input } from "@/components/ui/input";
-import { Search, Plus } from "lucide-react";
+import { Search, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -9,14 +9,16 @@ import { Label } from "@/components/ui/label";
 import { useForm } from "react-hook-form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
 
 export default function Feed() {
   const { videos, addVideo, currentUser } = useApp();
   const [search, setSearch] = useState("");
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  const [customCategory, setCustomCategory] = useState(false);
 
-  const { register, handleSubmit, reset, setValue } = useForm({
+  const { register, handleSubmit, reset, setValue, watch } = useForm({
     defaultValues: {
         title: "",
         description: "",
@@ -44,6 +46,7 @@ export default function Feed() {
       });
       setOpen(false);
       reset();
+      setCustomCategory(false);
   }
 
   return (
@@ -83,18 +86,40 @@ export default function Feed() {
                         </div>
                         <div className="space-y-2">
                             <Label>Category</Label>
-                             <Select onValueChange={(val) => setValue("category", val)} defaultValue="General">
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select Category" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="General">General</SelectItem>
-                                    <SelectItem value="Recipes">Recipes</SelectItem>
-                                    <SelectItem value="Talents">Talents</SelectItem>
-                                    <SelectItem value="Home Skills">Home Skills</SelectItem>
-                                    <SelectItem value="Memories">Memories</SelectItem>
-                                </SelectContent>
-                            </Select>
+                            {customCategory ? (
+                                <div className="flex gap-2">
+                                    <Input {...register("category", { required: true })} placeholder="Type new category..." />
+                                    <Button type="button" variant="ghost" size="icon" onClick={() => {
+                                        setCustomCategory(false);
+                                        setValue("category", "General");
+                                    }}>
+                                        <X className="w-4 h-4" />
+                                    </Button>
+                                </div>
+                            ) : (
+                                 <Select onValueChange={(val) => {
+                                     if (val === "new") {
+                                         setCustomCategory(true);
+                                         setValue("category", "");
+                                     } else {
+                                         setValue("category", val);
+                                     }
+                                 }} defaultValue="General">
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select Category" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="General">General</SelectItem>
+                                        <SelectItem value="Recipes">Recipes</SelectItem>
+                                        <SelectItem value="Talents">Talents</SelectItem>
+                                        <SelectItem value="Home Skills">Home Skills</SelectItem>
+                                        <SelectItem value="Memories">Memories</SelectItem>
+                                        <SelectItem value="new" className="font-semibold text-primary">
+                                            + Create New Category
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            )}
                         </div>
                         <div className="space-y-2">
                             <Label>Description</Label>

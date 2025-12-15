@@ -17,14 +17,15 @@ export default function Feed() {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [customCategory, setCustomCategory] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   const { register, handleSubmit, reset, setValue, watch } = useForm({
     defaultValues: {
         title: "",
         description: "",
         category: "General",
-        url: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&q=80", // Mock URL
-        thumbnail: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&q=80" // Mock URL
+        url: "",
+        thumbnail: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop" // Default placeholder
     }
   });
 
@@ -36,8 +37,17 @@ export default function Feed() {
 
   const onSubmit = (data: any) => {
       if(!currentUser) return;
+      
+      const videoUrl = previewUrl || data.url;
+      
+      if (!videoUrl) {
+        toast({ title: "Error", description: "Please upload a video file.", variant: "destructive" });
+        return;
+      }
+
       addVideo({
           ...data,
+          url: videoUrl,
           userId: currentUser.id,
       });
       toast({
@@ -46,6 +56,7 @@ export default function Feed() {
       });
       setOpen(false);
       reset();
+      setPreviewUrl(null);
       setCustomCategory(false);
   }
 
@@ -80,6 +91,45 @@ export default function Feed() {
                         <DialogTitle>Share a Video</DialogTitle>
                     </DialogHeader>
                     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 pt-4">
+                        <div className="space-y-2">
+                            <Label>Video File</Label>
+                            <div className="border-2 border-dashed border-border rounded-xl p-6 flex flex-col items-center justify-center text-center gap-2 hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => document.getElementById('video-upload')?.click()}>
+                                {previewUrl ? (
+                                    <div className="w-full aspect-video bg-black rounded-lg overflow-hidden relative group">
+                                        <video src={previewUrl} className="w-full h-full object-cover" controls />
+                                        <Button type="button" variant="secondary" size="sm" className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity" onClick={(e) => {
+                                            e.stopPropagation();
+                                            setPreviewUrl(null);
+                                        }}>
+                                            Change Video
+                                        </Button>
+                                    </div>
+                                ) : (
+                                    <>
+                                        <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-2">
+                                            <Plus className="w-6 h-6" />
+                                        </div>
+                                        <p className="font-medium">Tap to upload video</p>
+                                        <p className="text-sm text-muted-foreground">Select a video from your device</p>
+                                    </>
+                                )}
+                                <Input 
+                                    type="file" 
+                                    accept="video/*" 
+                                    className="hidden" 
+                                    id="video-upload"
+                                    onChange={(e) => {
+                                        const file = e.target.files?.[0];
+                                        if (file) {
+                                            const url = URL.createObjectURL(file);
+                                            setPreviewUrl(url);
+                                            // Mock thumbnail for now since we can't easily generate one
+                                            setValue("thumbnail", "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop");
+                                        }
+                                    }}
+                                />
+                            </div>
+                        </div>
                         <div className="space-y-2">
                             <Label>Title</Label>
                             <Input {...register("title", { required: true })} placeholder="e.g. Grandma's Knitting Tutorial" />

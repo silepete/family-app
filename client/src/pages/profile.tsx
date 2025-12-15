@@ -22,7 +22,7 @@ export default function Profile() {
   const { toast } = useToast();
   const [editOpen, setEditOpen] = useState(false);
 
-  const { register, handleSubmit, setValue } = useForm({
+  const { register, handleSubmit, setValue, watch } = useForm({
     values: {
       name: user?.name || "",
       avatar: user?.avatar || "",
@@ -88,14 +88,38 @@ export default function Profile() {
                            <Input {...register("name", { required: true })} />
                         </div>
                         <div className="space-y-2">
-                           <Label>Profile Photo URL</Label>
-                           <div className="flex gap-2">
-                             <Input {...register("avatar")} placeholder="https://..." />
-                             <Button type="button" variant="outline" size="icon" onClick={() => setValue("avatar", `https://api.dicebear.com/7.x/avataaars/svg?seed=${Date.now()}`)}>
-                               <Camera className="w-4 h-4" />
-                             </Button>
+                           <Label>Profile Photo</Label>
+                           <div className="flex gap-4 items-center">
+                             <Avatar className="w-16 h-16 border-2 border-border">
+                               <AvatarImage src={watch("avatar") || user.avatar} />
+                               <AvatarFallback>{user.name[0]}</AvatarFallback>
+                             </Avatar>
+                             <div className="flex-1 space-y-2">
+                                <div className="flex gap-2">
+                                  <Input 
+                                    type="file" 
+                                    accept="image/*"
+                                    className="hidden" 
+                                    id="avatar-upload"
+                                    onChange={(e) => {
+                                      const file = e.target.files?.[0];
+                                      if (file) {
+                                        const url = URL.createObjectURL(file);
+                                        setValue("avatar", url);
+                                      }
+                                    }}
+                                  />
+                                  <Button type="button" variant="outline" onClick={() => document.getElementById('avatar-upload')?.click()}>
+                                    <Camera className="w-4 h-4 mr-2" />
+                                    Upload Photo
+                                  </Button>
+                                  <Button type="button" variant="ghost" size="icon" onClick={() => setValue("avatar", `https://api.dicebear.com/7.x/avataaars/svg?seed=${Date.now()}`)}>
+                                    <span className="text-xl">🎲</span>
+                                  </Button>
+                                </div>
+                                <p className="text-xs text-muted-foreground">Upload from your device or roll the dice.</p>
+                             </div>
                            </div>
-                           <p className="text-xs text-muted-foreground">Click camera for a random avatar or paste an image URL.</p>
                         </div>
                         <Button type="submit" className="w-full">Save Changes</Button>
                      </form>

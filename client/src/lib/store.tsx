@@ -229,7 +229,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   return (
     <AppContext.Provider value={{ 
       currentUser, family, users, videos, requests, 
-      login, logout, addVideo, addRequest, voteRequest, addMessage, toggleLikeVideo 
+      login, logout, addVideo, addRequest, voteRequest, addMessage, toggleLikeVideo, updateUser 
     }}>
       {children}
     </AppContext.Provider>

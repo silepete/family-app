@@ -8,24 +8,38 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Search, Edit, Camera } from "lucide-react";
+import { Search, Edit, Camera, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function Profile() {
   const [, params] = useRoute("/profile/:id");
-  const { users, videos, requests, currentUser, updateUser } = useApp();
+  const { users, videos, requests, currentUser, updateUser, addVideo } = useApp();
   const userId = params?.id;
   const user = users.find(u => u.id === userId);
   const [search, setSearch] = useState("");
   const { toast } = useToast();
   const [editOpen, setEditOpen] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [customCategory, setCustomCategory] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
-  const { register, handleSubmit, setValue, watch } = useForm({
+  const { register: registerProfile, handleSubmit: handleSubmitProfile, setValue: setValueProfile, watch: watchProfile } = useForm({
     values: {
       name: user?.name || "",
       avatar: user?.avatar || "",
+    }
+  });
+
+  const { register: registerVideo, handleSubmit: handleSubmitVideo, reset: resetVideo, setValue: setValueVideo } = useForm({
+    defaultValues: {
+        title: "",
+        description: "",
+        category: "General",
+        url: "",
+        thumbnail: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop"
     }
   });
 
@@ -42,7 +56,6 @@ export default function Profile() {
 
   // Group videos by category
   const categories = Array.from(new Set(userVideos.map(v => v.category)));
-  // Ensure "All" is an option implicitly by tab structure
   
   const onUpdateProfile = (data: any) => {
     if (!currentUser) return;
@@ -50,6 +63,31 @@ export default function Profile() {
     toast({ title: "Profile Updated", description: "Your changes have been saved." });
     setEditOpen(false);
   };
+
+  const onUploadVideo = (data: any) => {
+      if(!currentUser) return;
+      
+      const videoUrl = previewUrl || data.url;
+      
+      if (!videoUrl) {
+        toast({ title: "Error", description: "Please upload a video file.", variant: "destructive" });
+        return;
+      }
+
+      addVideo({
+          ...data,
+          url: videoUrl,
+          userId: currentUser.id,
+      });
+      toast({
+          title: "Video Uploaded!",
+          description: "Your family can now see your new video.",
+      });
+      setUploadOpen(false);
+      resetVideo();
+      setPreviewUrl(null);
+      setCustomCategory(false);
+  }
 
   return (
     <div className="space-y-8">
@@ -77,54 +115,154 @@ export default function Profile() {
             <div className="flex flex-col md:flex-row md:items-center gap-2 mb-1">
               <h1 className="text-3xl font-heading font-bold">{user.name}</h1>
               {isCurrentUser && (
-                 <Dialog open={editOpen} onOpenChange={setEditOpen}>
-                   <DialogContent>
-                     <DialogHeader>
-                       <DialogTitle>Edit Profile</DialogTitle>
-                     </DialogHeader>
-                     <form onSubmit={handleSubmit(onUpdateProfile)} className="space-y-4 pt-4">
-                        <div className="space-y-2">
-                           <Label>Name</Label>
-                           <Input {...register("name", { required: true })} />
-                        </div>
-                        <div className="space-y-2">
-                           <Label>Profile Photo</Label>
-                           <div className="flex gap-4 items-center">
-                             <Avatar className="w-16 h-16 border-2 border-border">
-                               <AvatarImage src={watch("avatar") || user.avatar} />
-                               <AvatarFallback>{user.name[0]}</AvatarFallback>
-                             </Avatar>
-                             <div className="flex-1 space-y-2">
-                                <div className="flex gap-2">
-                                  <Input 
-                                    type="file" 
-                                    accept="image/*"
-                                    className="hidden" 
-                                    id="avatar-upload"
-                                    onChange={(e) => {
-                                      const file = e.target.files?.[0];
-                                      if (file) {
-                                        const url = URL.createObjectURL(file);
-                                        setValue("avatar", url);
-                                      }
-                                    }}
-                                  />
-                                  <Button type="button" variant="outline" onClick={() => document.getElementById('avatar-upload')?.click()}>
-                                    <Camera className="w-4 h-4 mr-2" />
-                                    Upload Photo
-                                  </Button>
-                                  <Button type="button" variant="ghost" size="icon" onClick={() => setValue("avatar", `https://api.dicebear.com/7.x/avataaars/svg?seed=${Date.now()}`)}>
-                                    <span className="text-xl">🎲</span>
-                                  </Button>
+                 <>
+                  <Dialog open={editOpen} onOpenChange={setEditOpen}>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Edit Profile</DialogTitle>
+                      </DialogHeader>
+                      <form onSubmit={handleSubmitProfile(onUpdateProfile)} className="space-y-4 pt-4">
+                          <div className="space-y-2">
+                            <Label>Name</Label>
+                            <Input {...registerProfile("name", { required: true })} />
+                          </div>
+                          <div className="space-y-2">
+                            <Label>Profile Photo</Label>
+                            <div className="flex gap-4 items-center">
+                              <Avatar className="w-16 h-16 border-2 border-border">
+                                <AvatarImage src={watchProfile("avatar") || user.avatar} />
+                                <AvatarFallback>{user.name[0]}</AvatarFallback>
+                              </Avatar>
+                              <div className="flex-1 space-y-2">
+                                  <div className="flex gap-2">
+                                    <Input 
+                                      type="file" 
+                                      accept="image/*"
+                                      className="hidden" 
+                                      id="avatar-upload-profile"
+                                      onChange={(e) => {
+                                        const file = e.target.files?.[0];
+                                        if (file) {
+                                          const url = URL.createObjectURL(file);
+                                          setValueProfile("avatar", url);
+                                        }
+                                      }}
+                                    />
+                                    <Button type="button" variant="outline" onClick={() => document.getElementById('avatar-upload-profile')?.click()}>
+                                      <Camera className="w-4 h-4 mr-2" />
+                                      Upload Photo
+                                    </Button>
+                                    <Button type="button" variant="ghost" size="icon" onClick={() => setValueProfile("avatar", `https://api.dicebear.com/7.x/avataaars/svg?seed=${Date.now()}`)}>
+                                      <span className="text-xl">🎲</span>
+                                    </Button>
+                                  </div>
+                                  <p className="text-xs text-muted-foreground">Upload from your device or roll the dice.</p>
+                              </div>
+                            </div>
+                          </div>
+                          <Button type="submit" className="w-full">Save Changes</Button>
+                      </form>
+                    </DialogContent>
+                  </Dialog>
+                  
+                  {/* Upload Video Dialog */}
+                   <Dialog open={uploadOpen} onOpenChange={setUploadOpen}>
+                    <DialogTrigger asChild>
+                       <Button size="sm" variant="secondary" className="gap-2 shadow-sm">
+                         <Plus className="w-3.5 h-3.5" /> Upload Video
+                       </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Add to your Profile</DialogTitle>
+                        </DialogHeader>
+                        <form onSubmit={handleSubmitVideo(onUploadVideo)} className="space-y-4 pt-4">
+                            <div className="space-y-2">
+                                <Label>Video File</Label>
+                                <div className="border-2 border-dashed border-border rounded-xl p-6 flex flex-col items-center justify-center text-center gap-2 hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => document.getElementById('video-upload-profile')?.click()}>
+                                    {previewUrl ? (
+                                        <div className="w-full aspect-video bg-black rounded-lg overflow-hidden relative group">
+                                            <video src={previewUrl} className="w-full h-full object-cover" controls />
+                                            <Button type="button" variant="secondary" size="sm" className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity" onClick={(e) => {
+                                                e.stopPropagation();
+                                                setPreviewUrl(null);
+                                            }}>
+                                                Change Video
+                                            </Button>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-2">
+                                                <Plus className="w-6 h-6" />
+                                            </div>
+                                            <p className="font-medium">Tap to upload video</p>
+                                        </>
+                                    )}
+                                    <Input 
+                                        type="file" 
+                                        accept="video/*" 
+                                        className="hidden" 
+                                        id="video-upload-profile"
+                                        onChange={(e) => {
+                                            const file = e.target.files?.[0];
+                                            if (file) {
+                                                const url = URL.createObjectURL(file);
+                                                setPreviewUrl(url);
+                                            }
+                                        }}
+                                    />
                                 </div>
-                                <p className="text-xs text-muted-foreground">Upload from your device or roll the dice.</p>
-                             </div>
-                           </div>
-                        </div>
-                        <Button type="submit" className="w-full">Save Changes</Button>
-                     </form>
-                   </DialogContent>
-                 </Dialog>
+                            </div>
+                            <div className="space-y-2">
+                                <Label>Title</Label>
+                                <Input {...registerVideo("title", { required: true })} placeholder="Video Title" />
+                            </div>
+                            <div className="space-y-2">
+                                <Label>Category</Label>
+                                {customCategory ? (
+                                    <div className="flex gap-2">
+                                        <Input {...registerVideo("category", { required: true })} placeholder="Type new category..." />
+                                        <Button type="button" variant="ghost" size="icon" onClick={() => {
+                                            setCustomCategory(false);
+                                            setValueVideo("category", "General");
+                                        }}>
+                                            <X className="w-4 h-4" />
+                                        </Button>
+                                    </div>
+                                ) : (
+                                     <Select onValueChange={(val) => {
+                                         if (val === "new") {
+                                             setCustomCategory(true);
+                                             setValueVideo("category", "");
+                                         } else {
+                                             setValueVideo("category", val);
+                                         }
+                                     }} defaultValue="General">
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Select Category" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="General">General</SelectItem>
+                                            <SelectItem value="Recipes">Recipes</SelectItem>
+                                            <SelectItem value="Talents">Talents</SelectItem>
+                                            <SelectItem value="Home Skills">Home Skills</SelectItem>
+                                            <SelectItem value="Memories">Memories</SelectItem>
+                                            <SelectItem value="new" className="font-semibold text-primary">
+                                                + Create New Category
+                                            </SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                )}
+                            </div>
+                            <div className="space-y-2">
+                                <Label>Description</Label>
+                                <Input {...registerVideo("description")} placeholder="Tell us about this video..." />
+                            </div>
+                            <Button type="submit" className="w-full">Upload</Button>
+                        </form>
+                    </DialogContent>
+                  </Dialog>
+                 </>
               )}
             </div>
             <p className="text-muted-foreground">Member of The Andersons</p>
@@ -165,6 +303,9 @@ export default function Profile() {
                 <div className="text-center py-20 bg-muted/20 rounded-2xl border border-dashed border-border">
                    <div className="text-4xl mb-4 opacity-50">📹</div>
                    <p className="text-muted-foreground">No videos uploaded yet.</p>
+                   {isCurrentUser && (
+                       <Button className="mt-4" onClick={() => setUploadOpen(true)}>Upload Your First Video</Button>
+                   )}
                 </div>
             )}
 

@@ -129,6 +129,8 @@ interface AppContextType {
   addMessage: (requestId: string, text: string) => void;
   toggleLikeVideo: (videoId: string) => void;
   updateUser: (userId: string, data: Partial<User>) => void;
+  deleteVideo: (videoId: string) => void;
+  updateVideoThumbnail: (videoId: string, thumbnailUrl: string) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -160,6 +162,14 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     if (currentUser?.id === userId) {
       setCurrentUser(prev => prev ? { ...prev, ...data } : null);
     }
+  };
+
+  const deleteVideo = (videoId: string) => {
+    setVideos(prev => prev.filter(v => v.id !== videoId));
+  };
+
+  const updateVideoThumbnail = (videoId: string, thumbnailUrl: string) => {
+    setVideos(prev => prev.map(v => v.id === videoId ? { ...v, thumbnail: thumbnailUrl } : v));
   };
 
   const addVideo = (videoData: Omit<Video, 'id' | 'createdAt' | 'likes'>) => {
@@ -229,7 +239,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   return (
     <AppContext.Provider value={{ 
       currentUser, family, users, videos, requests, 
-      login, logout, addVideo, addRequest, voteRequest, addMessage, toggleLikeVideo, updateUser 
+      login, logout, addVideo, addRequest, voteRequest, addMessage, toggleLikeVideo, updateUser, deleteVideo, updateVideoThumbnail 
     }}>
       {children}
     </AppContext.Provider>

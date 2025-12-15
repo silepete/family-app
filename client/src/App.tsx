@@ -8,6 +8,7 @@ import Home from "@/pages/home";
 import Feed from "@/pages/feed";
 import Profile from "@/pages/profile";
 import Requests from "@/pages/requests";
+import Family from "@/pages/family";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -17,6 +18,7 @@ function Router() {
         <Route path="/" component={Home} />
         <Route path="/feed" component={Feed} />
         <Route path="/profile/:id" component={Profile} />
+        <Route path="/family" component={Family} />
         <Route path="/requests" component={Requests} />
         <Route component={NotFound} />
       </Switch>

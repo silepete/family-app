@@ -1,7 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { Home, User, Video, HeartHandshake, LogOut, Menu } from "lucide-react";
+import { Home, User, Video, HeartHandshake, LogOut, Menu, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -15,6 +15,7 @@ export function Sidebar() {
   const links = [
     { href: "/feed", label: "Family Feed", icon: Home },
     { href: `/profile/${currentUser?.id}`, label: "My Profile", icon: User },
+    { href: "/family", label: "My Family", icon: Users },
     { href: "/requests", label: "Video Requests", icon: HeartHandshake },
   ];
 
